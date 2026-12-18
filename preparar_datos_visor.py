@@ -194,9 +194,21 @@ json.dump({"meta": meta, "cube": cube, "mun": mun, "dep": dep},
 tpl = open(TEMPLATE, encoding="utf-8").read()
 assert "__DATA__" in tpl, "La plantilla no contiene el marcador __DATA__"
 data_txt = open(OUT, encoding="utf-8").read().replace("</", "<\\/")
-open(OUT_HTML, "w", encoding="utf-8").write(tpl.replace("__DATA__", data_txt))
+visor = tpl.replace("__DATA__", data_txt)
+open(OUT_HTML, "w", encoding="utf-8").write(visor)
+# --- Versión en línea: igual al visor, pero carga D3 desde cdnjs (con SRI) en lugar de incrustarlo.
+# Es la que se publica en GitHub Pages (index.html redirige a ella).
+import re
+D3_CDN = ('<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js" '
+          'integrity="sha512-M7nHCiNUOwFt6Us3r8alutZLm9qMt4s9951uo8jqO4UwJ1hziseL6O3ndFyigx6+LREfZqnhHxYjKRJ8ZQ69DQ==" '
+          'crossorigin="anonymous" referrerpolicy="no-referrer"></script>')
+d3_incrustado = re.compile(r"<script>\s*// https://d3js\.org v7\.8\.5.*?</script>", re.S)
+assert len(d3_incrustado.findall(visor)) == 1, "La plantilla debe tener exactamente un bloque de D3 incrustado"
+OUT_ONLINE = os.path.join(os.path.dirname(os.path.abspath(OUT_HTML)), "visor_linea_base_incendios_online.html")
+open(OUT_ONLINE, "w", encoding="utf-8", newline="\n").write(d3_incrustado.sub(lambda m: D3_CDN, visor, count=1))
 print("Eventos:", meta["eventos"], "| filas del cubo:", len(g))
 if ONI_TABLA:
     ult = max((int(a), m) for a, v in ONI_TABLA.items() for m, o in enumerate(v) if o is not None)
     print(f"ONI: {ONI_FUENTE} | último mes con dato: {ult[0]}-{ult[1] + 1:02d}")
 print("Visor generado:", OUT_HTML, f"({os.path.getsize(OUT_HTML)/1e6:.1f} MB)")
+print("Versión en línea:", OUT_ONLINE, f"({os.path.getsize(OUT_ONLINE)/1e6:.1f} MB)")

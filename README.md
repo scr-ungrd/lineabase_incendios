@@ -10,7 +10,9 @@ Elaborado en el marco del trabajo de la Subdirección para el Conocimiento del R
 
 **Repositorio:** https://github.com/scr-ungrd/lineabase_incendios (organización SCR – UNGRD). Reemplaza al repositorio personal `jorgealpala/linea-base-incendios`, que ya no existe.
 
-**Acceso al visor en línea:** `visor_linea_base_incendios_online.html` (con D3 cargado desde cdnjs) está listo para publicarse donde se defina; para GitHub Pages basta con copiarlo como `index.html` en el repositorio. La memoria técnica formal está en `Memoria_tecnica_linea_base_incendios.docx` y su versión `.pdf`; se retiró del repositorio público el 28 de octubre de 2026 y se mantiene solo en local.
+**Visor en línea (GitHub Pages):** https://scr-ungrd.github.io/lineabase_incendios/ . `index.html` solo redirige a `visor_linea_base_incendios_online.html` (D3 desde cdnjs), así que no duplica el visor. La activación y el ciclo de publicación están en la sección 2.1.
+
+**Memoria técnica:** `Memoria_tecnica_linea_base_incendios.docx` y su versión `.pdf` se mantienen **solo en local** por decisión de la SCR. Están en `.gitignore` y no figuran en ningún commit del repositorio público.
 
 ---
 
@@ -30,8 +32,9 @@ La carpeta de trabajo local es `C:\Users\MSI\Downloads\lineabase_incendios`.
 | `datos_visor.json` | Intermedio | Datos agregados que el script inserta en la plantilla (incluye el ONI descargado). |
 | `oni_noaa.csv` | Intermedio | Copia local del ONI oficial de NOAA (1950 en adelante), que el script actualiza en cada ejecución y usa si no hay internet. |
 | `regiones_pluviometricas_chirps_gee.js` | Script GEE | Regionalización pluviométrica municipal con CHIRPS 1991–2020 por k-medias; exporta `regiones_pluviometricas.csv`. |
-| `visor_linea_base_incendios_online.html` | Producto | Misma versión del visor, pero carga D3 desde cdnjs; es la que se publica en línea. |
-| `Memoria_tecnica_linea_base_incendios.docx` / `.pdf` | Documentación | Memoria técnica formal: datos, depuración, métodos, resultados, uso del visor y limitaciones. |
+| `visor_linea_base_incendios_online.html` | Producto | Misma versión del visor, pero carga D3 desde cdnjs; es la que se publica en línea. La genera el script junto con el visor local. |
+| `index.html` | Publicación | Página de entrada de GitHub Pages; redirige a la versión en línea. No se regenera. |
+| `Memoria_tecnica_linea_base_incendios.docx` / `.pdf` | Documentación (solo local) | Memoria técnica formal: datos, depuración, métodos, resultados, uso del visor y limitaciones. No se publica. |
 | `README.md` | Documentación | Este documento. |
 
 ## 2. Cómo ejecutar
@@ -42,7 +45,7 @@ cd C:\Users\MSI\Downloads\lineabase_incendios
 python preparar_datos_visor.py
 ```
 
-El script toma los insumos de la carpeta en la que está guardado y escribe `visor_linea_base_incendios.html` en esa misma carpeta. Ese es el archivo que se abre en el navegador. También acepta rutas explícitas:
+El script toma los insumos de la carpeta en la que está guardado y escribe en esa misma carpeta `visor_linea_base_incendios.html` (local, sin internet) y `visor_linea_base_incendios_online.html` (para publicar). Ese es el archivo que se abre en el navegador. También acepta rutas explícitas:
 
 ```bash
 python preparar_datos_visor.py <carpeta_insumos> <ruta_salida.html>
@@ -59,6 +62,34 @@ Para usar la regionalización CHIRPS:
 3. Guárdelo en la carpeta y vuelva a ejecutar el script.
 
 Si los valores de la columna `region` son numéricos, se rotulan como «Región 1», «Región 2», etc. Se pueden reemplazar en el CSV por nombres descriptivos, como «Monomodal Caribe».
+
+### 2.1 Publicación en GitHub Pages y actualización mensual
+
+**Repositorio:** https://github.com/scr-ungrd/lineabase_incendios (rama `main`, remoto `origin`). **Sitio:** https://scr-ungrd.github.io/lineabase_incendios/
+
+**Activar Pages (una sola vez).** En el repositorio: *Settings → Pages → Build and deployment → Source: Deploy from a branch → Branch: `main` / `(root)` → Save*. El sitio queda disponible en uno o dos minutos. Si la organización exige permisos, debe hacerlo un propietario de `scr-ungrd`.
+
+**Ciclo de actualización (cada mes, después del día 5, cuando NOAA publica el ONI; y cuando lleguen nuevas detecciones):**
+
+1. Si hay detecciones nuevas, copiar `incendios.parquet` e `incendios.csv` desde `C:\Users\MSI\Downloads\app_enso_wfs\data\processed\` a esta carpeta.
+2. Ejecutar `python preparar_datos_visor.py`. La consola debe mostrar el último mes con ONI oficial y los dos visores generados.
+3. Abrir `visor_linea_base_incendios.html` y revisar la ficha y la sección El Niño. Si entró un mes nuevo de ONI con detecciones, cambian la línea base y los coeficientes: actualizar la sección 9 de este README y las tablas 4, 5, 8 y 10 de la memoria técnica (local).
+4. Publicar:
+
+```bash
+git add -A
+git commit -m "Actualiza datos y ONI a <mes año>"
+git push origin main
+```
+
+GitHub Pages se actualiza uno o dos minutos después del push; recargue con Ctrl + F5.
+
+**Cuidados:**
+
+- `incendios.csv` (182 MB) no se sube porque supera el límite de 100 MB de GitHub; el script usa `incendios.parquet`.
+- La memoria técnica no se sube (está en `.gitignore`).
+- La rama local `historial-local` conserva el historial anterior, que sí incluye la memoria: **no se debe subir nunca**. Use siempre `git push origin main`.
+- El visor publicado no descarga el ONI por sí mismo, porque NOAA no lo permite (CORS). Si no se regenera y publica cada mes, el sitio muestra el ONI de la última regeneración. La fecha aparece encima de la tabla de ONI del formulario.
 
 ## 3. Datos de entrada y depuración
 
@@ -462,12 +493,7 @@ Con la configuración oficial y un año neutro (esperado 135.404, banda 117.159�
 
 La fila de 2026 sirve de prueba cuando el año esté completo.
 
-**Actualización anual:**
-
-1. Incorporar el nuevo año de detecciones a `incendios.csv` o `incendios.parquet`.
-2. Ejecutar el script.
-3. Revisar que el script haya descargado el ONI del año (lo informa en consola); si NOAA aún no lo publica, completarlo en el formulario.
-4. Publicar la nueva versión en línea (`visor_linea_base_incendios_online.html`).
+**Actualización anual:** seguir el ciclo de la sección 2.1 con el año completo de detecciones. Si NOAA aún no publicó el ONI de algún mes, completarlo en el formulario.
 
 No debe recalibrarse con años del plan (sección 11).
 
@@ -566,6 +592,10 @@ El ONI se actualiza solo al regenerar (función `obtener_oni()` del script). `ON
    - Se incorporó el ONI publicado por NOAA el 3 de diciembre de 2026 (ERSSTv6), con septiembre (2,5) y octubre (2,7) de 2026. La calibración pasa a enero de 2022 – octubre de 2026 y la línea base a 136.934. Se actualizaron las secciones 6, 9 y 9.1, el ejemplo ilustrativo y la memoria técnica.
    - `preparar_datos_visor.py` descarga el ONI en cada ejecución (tabla oficial; respaldo: archivo de texto y `oni_noaa.csv`). La plantilla lo usa en lugar de `ONI0`, y el formulario muestra la fuente y la fecha.
    - Limpieza del directorio: se borró `index.html`, que duplicaba la versión en línea, y un respaldo redundante de `datos_visor.json` (ambos quedan en el historial de git).
+13. **Repositorio institucional y GitHub Pages (18 de diciembre de 2026):**
+   - El proyecto se publicó en `scr-ungrd/lineabase_incendios` con una historia limpia de un solo commit, sin la memoria técnica.
+   - Se agregó un `index.html` que solo redirige al visor en línea, para servirlo con GitHub Pages sin duplicar el visor.
+   - `preparar_datos_visor.py` genera ahora también la versión en línea, así que el ciclo mensual es un solo comando más el push (sección 2.1).
 
 ## 14. Posibles mejoras pendientes
 
