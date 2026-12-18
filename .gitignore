@@ -1,0 +1,22 @@
+# Insumo demasiado grande para GitHub (182 MB > límite de 100 MB por archivo).
+# El script lee el .parquet equivalente, así que el proyecto sigue siendo reproducible.
+incendios.csv
+
+# Temporales de Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Sistema operativo / editores
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# Respaldos locales de actualizaciones
+.bak_pre_update/
+
+# Memoria técnica: se mantiene solo en local (no se publica)
+Memoria_tecnica_linea_base_incendios.docx
+Memoria_tecnica_linea_base_incendios.pdf
